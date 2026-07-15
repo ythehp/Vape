@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>연기</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#08080a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="연기" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 25%, #1b1b20, #08080a);
+      font-family: 'Inter', sans-serif;
+      gap: 26px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .stage {
+      position: relative;
+      width: 260px;
+      height: 300px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .smoke {
+      position: absolute;
+      bottom: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.6), rgba(255,255,255,0));
+      filter: blur(6px);
+      animation-name: rise;
+      animation-timing-function: ease-out;
+      animation-fill-mode: forwards;
+      pointer-events: none;
+    }
+
+    .device {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .device.pressed {
+      transform: scale(0.96);
+    }
+
+    .glow {
+      position: absolute;
+      top: -6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,150,60,0.8), rgba(255,150,60,0));
+      filter: blur(4px);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+
+    .glow.active {
+      opacity: 1;
+    }
+
+    .tip {
+      width: 16px;
+      height: 24px;
+      border-radius: 6px 6px 3px 3px;
+      background: linear-gradient(180deg, #454549, #1c1c1f);
+    }
+
+    .body-part {
+      width: 44px;
+      height: 168px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2c2c31, #0d0d0f);
+      box-shadow: inset -4px 0 8px rgba(0,0,0,0.5), inset 4px 0 8px rgba(255,255,255,0.05), 0 10px 26px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 22px;
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2a2a2e;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .led.active {
+      background: #4fd1ff;
+      box-shadow: 0 0 14px 4px rgba(79,209,255,0.75);
+    }
+
+    .hint {
+      color: #555;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+    }
+
+    @keyframes rise {
+      0% { transform: translate(-50%, 0) scale(0.35); opacity: 0; }
+      12% { opacity: 0.5; }
+      100% { transform: translate(calc(-50% + var(--drift)), -230px) scale(1.9); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stage" id="stage">
+    <div class="device" id="device">
+      <div class="glow" id="glow"></div>
+      <div class="tip"></div>
+      <div class="body-part">
+        <div class="led" id="led"></div>
+      </div>
+    </div>
+  </div>
+
+  <span class="hint">누르고 있으면 계속 나와요</span>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const device = document.getElementById('device');
+    const glow = document.getElementById('glow');
+    const led = document.getElementById('led');
+    let idCounter = 0;
+    let holdInterval = null;
+
+    function spawnBatch(count) {
+      for (let i = 0; i < count; i++) {
+        idCounter++;
+        const x = (Math.random() - 0.5) * 30;
+        const drift = (Math.random() - 0.5) * 90;
+        const delay = Math.random() * 0.12;
+        const size = 36 + Math.random() * 44;
+        const duration = 1.5 + Math.random() * 0.9;
+
+        const el = document.createElement('span');
+        el.className = 'smoke';
+        el.style.left = `calc(50% + ${x}px)`;
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        el.style.animationDuration = duration + 's';
+        el.style.animationDelay = delay + 's';
+        el.style.setProperty('--drift', drift + 'px');
+        stage.insertBefore(el, device);
+
+        setTimeout(() => el.remove(), (duration + delay) * 1000 + 100);
+      }
+    }
+
+    function startHold(e) {
+      e.preventDefault();
+      if (holdInterval) return;
+      device.classList.add('pressed');
+      glow.classList.add('active');
+      led.classList.add('active');
+      spawnBatch(7);
+      holdInterval = setInterval(() => spawnBatch(3), 150);
+    }
+
+    function endHold() {
+      if (holdInterval) {
+        clearInterval(holdInterval);
+        holdInterval = null;
+      }
+      device.classList.remove('pressed');
+      glow.classList.remove('active');
+      led.classList.remove('active');
+    }
+
+    device.addEventListener('pointerdown', startHold);
+    device.addEventListener('pointerup', endHold);
+    device.addEventListener('pointerleave', endHold);
+    device.addEventListener('pointercancel', endHold);
+
+    // Service Worker 등록
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
